@@ -82,9 +82,11 @@ comes from the linked K112 manual; automatic mode is explicitly experimental for
 pulse pours.
 
 ### Header
+
 Static branding with a link to James Hoffmann's original video.
 
 ### Brew steps
+
 A focused current-step view plus a collapsible six-step guide, populated by table,
 dose, favorite, shared-link, or last-brew selection. App timing shows cumulative
 targets, planned increments, elapsed time, step countdown and next action. Scale
@@ -92,18 +94,21 @@ timing hides the interactive steps and displays a static reference timeline, wit
 an explicit session start/finish and no app brew clock.
 
 ### Ratio slider
+
 An `<input type="range">` (1:14 to 1:18, step 0.1) that recalculates the entire recipe table on every `input` event. Features:
+
 - **Reset button** — appears only when the slider is away from the default.
 - **Dose input** — builds custom whole-gram water recipes from a 0.1g coffee dose.
   Supported water remains 100-500g; invalid combinations produce a visible error.
   Dose-based recipes retain coffee when ratio changes; table recipes retain water.
-Each input event performs one table rebuild with a single favorite-key snapshot.
-Range-rejection feedback is displayed next to the ratio slider without collapsing
-the editor; the last valid recipe is retained.
-URL updates are debounced for slider input, flushed on change/share, and skipped
-when unchanged. Sharing builds the URL directly even if browser address updates fail.
+  Each input event performs one table rebuild with a single favorite-key snapshot.
+  Range-rejection feedback is displayed next to the ratio slider without collapsing
+  the editor; the last valid recipe is retained.
+  URL updates are debounced for slider input, flushed on change/share, and skipped
+  when unchanged. Sharing builds the URL directly even if browser address updates fail.
 
 ### Recipe table
+
 A dynamically generated `<table>` with rows from 100g to 500g water in 10g increments. Columns: Water, Coffee (1 decimal), Bloom (20% of water), Pour 1 (40% of water), Pour 2 (60% of water), Pour 3 (80% of water), Pour 4 (100% of water). The 250g row is permanently highlighted as the classic recipe. Clicking a row selects it and loads its values into the brew steps.
 
 ## Brew Step State Machine
@@ -114,14 +119,15 @@ Each of the 6 brew steps transitions through a strict sequential state machine:
 locked → available → running → completed
 ```
 
-| State       | Visual                          | Interaction              |
-|-------------|---------------------------------|--------------------------|
-| `locked`    | Dimmed, `cursor: not-allowed`   | None                     |
-| `available` | Accent border, "▶ Tap to start" | Tap → starts countdown   |
+| State       | Visual                          | Interaction                 |
+| ----------- | ------------------------------- | --------------------------- |
+| `locked`    | Dimmed, `cursor: not-allowed`   | None                        |
+| `available` | Accent border, "▶ Tap to start" | Tap → starts countdown      |
 | `running`   | Orange border, pulsing glow     | Tap → skip (early complete) |
-| `completed` | Green background & border       | None                     |
+| `completed` | Green background & border       | None                        |
 
 **Rules:**
+
 - Only step 1 starts as `available`; all others are `locked`.
 - A step can only become `available` when the previous step is `completed`.
 - Pour countdowns auto-complete at their deadlines; drawdown requires confirmation.
@@ -147,14 +153,14 @@ guard active. Pending, unsaved results also block update-triggered reloads.
 
 Derived from James Hoffmann's improved V60 technique timing:
 
-| Step        | Duration | Rationale                                  |
-|-------------|----------|--------------------------------------------|
-| Bloom       | 0:45     | Pour bloom water (20% of total), swirl, wait |
-| Pour 1      | 0:25     | Pour to 40% of total by 1:10 (45s+25s)     |
-| Pour 2      | 0:20     | Pour to 60% of total by 1:30 (70s+20s)     |
-| Pour 3      | 0:20     | Pour to 80% of total by 1:50 (90s+20s)     |
-| Pour 4      | 0:15     | Pour to 100% of total by 2:05 (110s+15s)   |
-| Finish      | Open-ended | Gently swirl and drain, target ~3:00 total; user confirms |
+| Step   | Duration   | Rationale                                                 |
+| ------ | ---------- | --------------------------------------------------------- |
+| Bloom  | 0:45       | Pour bloom water (20% of total), swirl, wait              |
+| Pour 1 | 0:25       | Pour to 40% of total by 1:10 (45s+25s)                    |
+| Pour 2 | 0:20       | Pour to 60% of total by 1:30 (70s+20s)                    |
+| Pour 3 | 0:20       | Pour to 80% of total by 1:50 (90s+20s)                    |
+| Pour 4 | 0:15       | Pour to 100% of total by 2:05 (110s+15s)                  |
+| Finish | Open-ended | Gently swirl and drain, target ~3:00 total; user confirms |
 
 ### Recipe and result persistence
 
@@ -200,17 +206,17 @@ is unreadable data and must follow the same explicit history recovery flow.
 
 All styling uses CSS custom properties defined in `:root` for easy theming:
 
-| Variable             | Value     | Usage                       |
-|----------------------|-----------|-----------------------------|
-| `--espresso`         | `#3E2723` | Header background, headings |
-| `--dark-brown`       | `#4E342E` | Header gradient end         |
-| `--medium-brown`     | `#5D4037` | Hover states                |
-| `--accent`           | `#8D6E63` | Borders, slider thumb, links|
-| `--cream`            | `#EFEBE9` | Table header, step backgrounds |
-| `--cream-light`      | `#FAF7F5` | Page background             |
+| Variable                | Value        | Usage                           |
+| ----------------------- | ------------ | ------------------------------- |
+| `--espresso`            | `#3E2723`    | Header background, headings     |
+| `--dark-brown`          | `#4E342E`    | Header gradient end             |
+| `--medium-brown`        | `#5D4037`    | Hover states                    |
+| `--accent`              | `#8D6E63`    | Borders, slider thumb, links    |
+| `--cream`               | `#EFEBE9`    | Table header, step backgrounds  |
+| `--cream-light`         | `#FAF7F5`    | Page background                 |
 | `--highlight-bg/border` | Orange tones | Default 250g row, running steps |
-| `--selected-bg/border`  | Blue tones  | User-selected table row     |
-| `--green-*`          | Green tones | Completed steps             |
+| `--selected-bg/border`  | Blue tones   | User-selected table row         |
+| `--green-*`             | Green tones  | Completed steps                 |
 
 Typography uses [Inter](https://fonts.google.com/specimen/Inter) via Google Fonts CDN, with a system font fallback stack.
 
@@ -245,11 +251,11 @@ The app is installable as a PWA for offline use, particularly useful for brewing
 
 ### Components
 
-| File | Purpose |
-|------|---------|
-| `manifest.json` | Declares app name, icons, theme color, display mode (`standalone`), and start URL |
-| `sw.js` | Service worker that keeps HTML/update metadata fresh while caching the app shell and fonts for offline use |
-| `icons/` | PNG icons at 192×192 and 512×512, plus maskable variants and an Apple touch icon |
+| File            | Purpose                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------- |
+| `manifest.json` | Declares app name, icons, theme color, display mode (`standalone`), and start URL                          |
+| `sw.js`         | Service worker that keeps HTML/update metadata fresh while caching the app shell and fonts for offline use |
+| `icons/`        | PNG icons at 192×192 and 512×512, plus maskable variants and an Apple touch icon                           |
 
 ### Caching Strategy
 
@@ -357,14 +363,14 @@ runs the app in a real WebKit engine emulating an iPhone 14 via
 [`playwright.config.js`](playwright.config.js). It catches runtime-only
 iOS bugs that static DOM assertions cannot:
 
-| Group | What is tested |
-|---|---|
-| **Page load** | App title, recipe table renders, JS initialisation ran |
+| Group               | What is tested                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Page load**       | App title, recipe table renders, JS initialisation ran                                                     |
 | **Zoom prevention** | `gesturestart` is cancelled; two-finger `touchmove` suppressed; single-finger scroll is **not** suppressed |
-| **Ratio slider** | Touch-driven slider input updates the coffee column in the table |
-| **Brew timer** | Tapping a recipe row reveals the brew steps; first step becomes available |
-| **Offline launch** | Service worker becomes the page controller; Cache API holds the core pre-cached assets |
-| **Viewport meta** | `initial-scale=1`, `user-scalable=no`, `maximum-scale=1` are set correctly |
+| **Ratio slider**    | Touch-driven slider input updates the coffee column in the table                                           |
+| **Brew timer**      | Tapping a recipe row reveals the brew steps; first step becomes available                                  |
+| **Offline launch**  | Service worker becomes the page controller; Cache API holds the core pre-cached assets                     |
+| **Viewport meta**   | `initial-scale=1`, `user-scalable=no`, `maximum-scale=1` are set correctly                                 |
 
 The Playwright configuration ([`playwright.config.js`](playwright.config.js))
 uses the `iPhone 14` device preset and spins up a local static-file server
@@ -385,11 +391,11 @@ asset is refreshed in the background and self-heals on the next load.
 
 ## Design Trade-offs
 
-| Decision | Rationale |
-|----------|-----------|
-| Single file over components | Simplicity; no module system needed for ~900 lines |
-| Inline CSS/JS over separate files | One fewer HTTP request; easier to maintain as a unit |
-| `setInterval` at 200ms over `requestAnimationFrame` | Sufficient precision for second-resolution countdowns; simpler code |
-| 10g water increments | Captures the classic 250g recipe (missed with 20g increments) while keeping the table scannable |
-| Sequential step enforcement | Prevents user error during brewing — can't accidentally start pour 2 before pour 1 |
-| Auto-complete on countdown zero | Hands-free brewing — user doesn't need to tap when timer expires |
+| Decision                                            | Rationale                                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Single file over components                         | Simplicity; no module system needed for ~900 lines                                              |
+| Inline CSS/JS over separate files                   | One fewer HTTP request; easier to maintain as a unit                                            |
+| `setInterval` at 200ms over `requestAnimationFrame` | Sufficient precision for second-resolution countdowns; simpler code                             |
+| 10g water increments                                | Captures the classic 250g recipe (missed with 20g increments) while keeping the table scannable |
+| Sequential step enforcement                         | Prevents user error during brewing — can't accidentally start pour 2 before pour 1              |
+| Auto-complete on countdown zero                     | Hands-free brewing — user doesn't need to tap when timer expires                                |

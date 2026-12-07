@@ -26,17 +26,17 @@ The single-page journey follows six numbered stages:
 
 1. **New to V60?** introduces the equipment, without making you configure a scale first.
 2. **Choose your recipe** by picking a water amount, reviewing the coffee dose,
-   and choosing *Continue to scale setup*. Saved recipes appear as selectable
+   and choosing _Continue to scale setup_. Saved recipes appear as selectable
    horizontal bars beneath the three water presets. Ratio/dose adjustments and
    the full reference table are optional, collapsed sections.
-   A highlighted *Your selected recipe* card groups the resulting water, coffee
+   A highlighted _Your selected recipe_ card groups the resulting water, coffee
    and ratio with the Continue action.
 3. **Prepare your scale and coffee** using one equipment-specific checklist.
 4. **Prepare your water**, optionally using the boil-based cooling timer.
-5. **Brew** with a focused current action; expand *All brew steps* only when needed.
+5. **Brew** with a focused current action; expand _All brew steps_ only when needed.
 6. **Record the result** or explicitly skip saving.
 
-Setup appears after *Continue*, water after setup confirmation, and brewing
+Setup appears after _Continue_, water after setup confirmation, and brewing
 after water confirmation. Buttons move focus to the next stage rather than jumping
 to the page top. The introductory dropdown remembers whether you left it open.
 Returning users can continue with their restored recipe or repeat a history entry;
@@ -53,10 +53,10 @@ The setup and timer-start preference are remembered on this browser.
   does not move the remaining recipe deadlines. Audio cues require browser support;
   keeping the app visible is best.
 - **Scale timing:** start the scale timer manually with the first pour, or let the
-  K112 trigger in automatic mode. Tap *Begin scale-timed brew* to keep the guide
+  K112 trigger in automatic mode. Tap _Begin scale-timed brew_ to keep the guide
   active, then follow the static cumulative timeline. This button does not start
   or synchronize the hardware clock.
-- **Finish:** tap *Drawdown finished* when drainage actually finishes. In app mode,
+- **Finish:** tap _Drawdown finished_ when drainage actually finishes. In app mode,
   the finish step remains active past the approximate three-minute target. In
   scale mode, manually enter the timer reading.
 
@@ -77,26 +77,26 @@ no-use-while-charging guidance.
 
 ## Dose recipes and history
 
-Open *Adjust ratio or use weighed coffee* in step 2, enter coffee in 0.1g
-increments and choose *Use this dose*. Selecting or calculating a recipe keeps
+Open _Adjust ratio or use weighed coffee_ in step 2, enter coffee in 0.1g
+increments and choose _Use this dose_. Selecting or calculating a recipe keeps
 you in step 2 so you can review it before continuing. No default recipe is
 silently selected; 250 g is a recommended water amount, not finished drink volume.
 Water rounds to whole grams and must remain within the existing 100-500g brew
 range. For example, 15.2g at 1:16.7 produces a 254g water target. Changing the ratio
 keeps the dose fixed. Table-selected recipes instead keep water fixed.
 Ratio-only adjustments before brewing preserve completed water preparation.
-*Saved recipes* shows your favorite count and supports keyboard selection.
-Choose *Manage* to edit/remove favorites or reorder with Move up / Move down
-or drag; *Done* returns to compact bars. Restored shared or
+_Saved recipes_ shows your favorite count and supports keyboard selection.
+Choose _Manage_ to edit/remove favorites or reorder with Move up / Move down
+or drag; _Done_ returns to compact bars. Restored shared or
 last-brew recipes show a compact confirmation without changing custom quantities.
 Selecting from a long list scrolls the confirmation into view without moving
 keyboard focus. Re-selecting an unchanged recipe keeps completed preparation.
 
 After brewing, confirm the dose, enter actual water poured, and confirm or enter
-the finish time as `m:ss`. Notes are optional. Choose *Save brew* or *Skip saving*
+the finish time as `m:ss`. Notes are optional. Choose _Save brew_ or _Skip saving_
 before brewing again. Recipe/setup changes are locked during an active brew or
-while results await saving; *Reset* explicitly discards the current session.
-Reset and *Brew another one* return to water preparation, keeping the chosen
+while results await saving; _Reset_ explicitly discards the current session.
+Reset and _Brew another one_ return to water preparation, keeping the chosen
 recipe and equipment. Change a recipe or equipment to revisit scale setup.
 Saved history can repeat the original recipe/setup or delete an individual brew.
 No automatic extraction or taste diagnosis is inferred from these measurements.
@@ -105,7 +105,7 @@ History, favorites, and preferences stay in local browser storage and work offli
 after the app has been cached. They do not sync between devices. Storage failures
 are displayed, and a failed history save leaves the result form available to retry.
 Clearing browser data removes saved information.
-Unreadable history is not automatically overwritten. *Clear unreadable history*
+Unreadable history is not automatically overwritten. _Clear unreadable history_
 offers a confirmed, history-only reset that preserves favorites, setup and an
 unsaved result. Malformed favorite entries are excluded with a warning so they
 cannot prevent the app from starting.
