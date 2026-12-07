@@ -55,12 +55,12 @@ open icon-preview.html
 
 ## 🎯 Icon Specifications
 
-| Type | Size | Purpose | File |
-|------|------|---------|------|
-| PWA Standard | 72-512px | General use | `icon-{size}.png` |
+| Type         | Size       | Purpose        | File                       |
+| ------------ | ---------- | -------------- | -------------------------- |
+| PWA Standard | 72-512px   | General use    | `icon-{size}.png`          |
 | PWA Maskable | 192, 512px | Adaptive icons | `icon-maskable-{size}.png` |
-| iOS | 180×180 | Home screen | `apple-touch-icon.png` |
-| Favicon | 16, 32px | Browser tabs | `favicon.ico` |
+| iOS          | 180×180    | Home screen    | `apple-touch-icon.png`     |
+| Favicon      | 16, 32px   | Browser tabs   | `favicon.ico`              |
 
 ## 🎨 Design Details
 

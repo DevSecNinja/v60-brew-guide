@@ -113,7 +113,7 @@ If you need to update the logo:
 
 ## File Structure
 
-``` text
+```text
 icons/
 ├── README.md                           # Icon documentation
 ├── V60-iOS-Dark-1024x1024@1x.png      # Source (dark theme)
