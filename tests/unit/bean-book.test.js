@@ -183,6 +183,10 @@ describe('Bean Book integration', () => {
       open('?bean=%20%0A%E2%80%8B&roaster=Friedhats');
       expect(note().hidden).toBe(true);
       expect(search()).toEqual({});
+      open('?bean=%C2%9B%C2%85&roaster=Friedhats');
+      expect(note().hidden).toBe(true);
+      open('?bean=Kenya%C2%9BAA');
+      expect(get('beanBookContextBean').textContent).toBe('Kenya AA');
     });
 
     test('Clear removes the note and the parameters', () => {
