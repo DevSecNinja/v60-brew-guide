@@ -81,6 +81,34 @@ test.describe('Scale companion on mobile', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a finished brew offers a prefilled Bean Book review that fits the phone screen', async ({ page }, testInfo) => {
+    await page.locator('[data-quick-water="250"]').click();
+    await page.locator('#btnRecipeNext').click();
+    await page.locator('#startDelay').selectOption('0');
+    await prepareWater(page);
+    await page.locator('#btnFocusAction').click();
+    await page.clock.fastForward(195000);
+    await page.locator('#btnFocusAction').click();
+    await page.locator('#resultWater').fill('240');
+    await page.locator('#resultBeans').fill('Kenya AA & co');
+    await page.locator('#resultGrind').fill('K6 80 clicks');
+    const link = page.getByRole('link', { name: /Log this brew in Bean Book/ });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('target', '_blank');
+    const params = Object.fromEntries(new URL(await link.getAttribute('href')).searchParams);
+    expect(params).toEqual({
+      template: 'bean-review.yml', brew_method: 'V60 / Pour-over', brew_ratio: '1:16.0',
+      name: 'Kenya AA & co', grind_source: 'Ground by me', grind_setting: 'K6 80 clicks'
+    });
+    const box = await link.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    await link.scrollIntoViewIfNeeded();
+    await page.locator('#brewResult').screenshot({ path: testInfo.outputPath('bean-book-log.png') });
+    await expect(page.locator('footer').getByRole('link', { name: 'Bean Book' })).toHaveAttribute('href', 'https://coffee.ravensberg.org/');
+  });
+
   for (const mode of ['manual', 'auto']) {
     test(`K112 ${mode} scale timing logs reported time without an app clock`, async ({ page }) => {
       await page.locator('[data-quick-water="250"]').click();

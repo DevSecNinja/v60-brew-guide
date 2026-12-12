@@ -110,6 +110,16 @@ offers a confirmed, history-only reset that preserves favorites, setup and an
 unsaved result. Malformed favorite entries are excluded with a warning so they
 cannot prevent the app from starting.
 
+## Bean Book
+
+[Bean Book](https://coffee.ravensberg.org/) is the companion site for rating
+beans. After a brew, _Log this brew in Bean Book_ in step 6 (or _Log in Bean
+Book_ on a saved brew) opens a new Bean Review on GitHub with the brew method
+(V60 / Pour-over), the ratio you actually brewed, the beans and your grind
+notes filled in. Following the link sends those values to GitHub as part of
+the address; the review is only published when you submit it on GitHub, which
+needs a GitHub account.
+
 ## Tech
 
 - **Zero runtime dependencies** — a single `index.html` file with inline CSS and JavaScript

@@ -202,6 +202,25 @@ deletion, no implicit retention cutoff, backend or new runtime dependencies.
 Only an absent storage key uses the missing-data default; a stored empty string
 is unreadable data and must follow the same explicit history recovery flow.
 
+### Bean Book integration
+
+[Bean Book](https://coffee.ravensberg.org/) (DevSecNinja/brew-book) is the
+companion bean review site. The guide links to it without any backend, request
+or shared storage:
+
+- **Log this brew** (step 6 and every history entry) is a plain link to
+  `https://github.com/DevSecNinja/brew-book/issues/new?template=bean-review.yml`
+  with issue-form fields prefilled through URL query parameters keyed by field
+  id: `brew_method=V60 / Pour-over`, `brew_ratio=1:N` (measured water ÷ coffee
+  to one decimal, falling back to the recipe ratio), `name` from _Beans / roast_
+  and, with grind notes, `grind_source=Ground by me` plus `grind_setting`.
+  Rating, roaster and grind size are never prefilled. `buildBeanReviewUrl()`
+  trims text, strips control characters, caps it at 120 characters and encodes
+  it with `URLSearchParams`. Dropdown values must equal the form's option text
+  exactly; the contract lives in
+  [`specs/001-log-brew-bean-book/contracts/bean-review-prefill.md`](specs/001-log-brew-bean-book/contracts/bean-review-prefill.md).
+- The footer links to Bean Book.
+
 ## Styling & Theming
 
 All styling uses CSS custom properties defined in `:root` for easy theming:
