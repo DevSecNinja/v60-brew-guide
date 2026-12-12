@@ -116,6 +116,22 @@ cannot prevent the app from starting.
 - Hosted via GitHub Pages with automated deployment
 - No frameworks and no build step — static files are served as-is
 
+## Contributing
+
+Features follow [GitHub Spec Kit](https://github.com/github/spec-kit)
+(v0.12.7): `/speckit.specify`, `/speckit.clarify`, `/speckit.plan`,
+`/speckit.tasks`, then `/speckit.implement`. Each feature keeps its
+`specs/NNN-*` artifacts in the pull request that implements it. The project
+principles live in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+
+Run the same checks as CI before opening a pull request:
+
+```bash
+npm ci
+npx playwright install webkit
+npm run test:unit && npm run test:html && npm run test:a11y && npm run test:e2e
+```
+
 ## Gotchas
 
 - **Treat the service worker cache version as a cache-schema version.**
