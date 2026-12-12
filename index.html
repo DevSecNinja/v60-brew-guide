@@ -1869,6 +1869,14 @@
     .bean-book-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
     .bean-book-log { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--accent); }
     .bean-book-log .companion-note { margin-bottom: 0; }
+    .bean-book-context { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.75rem; margin: 0.75rem 0; border-left: 3px solid var(--accent); background: var(--cream); border-radius: var(--radius-sm); }
+    .bean-book-context p { margin: 0; overflow-wrap: anywhere; }
+    .bean-book-context a { color: var(--medium-brown); font-weight: 600; }
+    .bean-book-context .btn-reset-brew { flex-shrink: 0; min-height: 44px; }
+    .bean-picker-details { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; }
+    .bean-picker-details > div { display: grid; grid-template-columns: 5rem 1fr; gap: 0.5rem; }
+    .bean-picker-details dt { font-size: 0.85rem; color: var(--text-secondary); }
+    .bean-picker-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
     .companion-card ol { padding-left: 1.4rem; }
     .companion-card li + li { margin-top: 0.4rem; }
     .companion-message { padding: 0.75rem; border-left: 3px solid var(--highlight-border); background: var(--highlight-bg); margin-bottom: 1rem; }
@@ -1966,6 +1974,10 @@
     <p id="companionMessage" class="companion-message" role="status" hidden></p>
     <section id="recipeStage" class="companion-card" aria-labelledby="recipeHeading">
       <h2 id="recipeHeading" class="journey-heading" tabindex="-1">2 — Choose your recipe</h2>
+      <div id="beanBookContext" class="bean-book-context" hidden>
+        <p>Recipe from <a href="https://coffee.ravensberg.org/" target="_blank" rel="noopener">Bean Book</a>: <strong id="beanBookContextBean"></strong><span id="beanBookContextRoaster"></span></p>
+        <button type="button" id="btnClearBeanBookContext" class="btn-reset-brew" aria-label="Clear the Bean Book bean">Clear</button>
+      </div>
       <p class="journey-lock" data-journey-lock hidden></p>
       <details id="recipeChoices" class="recipe-choices" open>
         <summary>How much water will you use?</summary>
@@ -2010,6 +2022,28 @@
             <button type="submit" id="btnUseDose" class="companion-button">Use this dose</button>
             <p id="doseFeedback" role="status"></p>
           </form>
+        </details>
+        <details id="beanPicker" class="journey-details">
+          <summary>Brew a bean from Bean Book</summary>
+          <p class="companion-note">Shows the ratio and grind from your published V60 reviews on <a href="https://coffee.ravensberg.org/" target="_blank" rel="noopener">Bean Book</a>. Opening this loads the list from coffee.ravensberg.org.</p>
+          <p id="beanPickerStatus" class="companion-note" role="status"></p>
+          <div id="beanPickerBody" hidden>
+            <div class="companion-fields">
+              <div>
+                <label for="beanPickerSelect">Bean</label>
+                <select id="beanPickerSelect"><option value="">Choose a bean</option></select>
+              </div>
+            </div>
+            <dl id="beanPickerDetails" class="bean-picker-details" hidden>
+              <div><dt>Rating</dt><dd id="beanPickerRating"></dd></div>
+              <div id="beanPickerRatioRow"><dt>Ratio</dt><dd id="beanPickerRatio"></dd></div>
+              <div id="beanPickerGrindRow"><dt>Grind</dt><dd id="beanPickerGrind"></dd></div>
+            </dl>
+            <div class="companion-actions">
+              <button type="button" id="btnApplyBeanRatio" class="companion-button" hidden>Use this ratio</button>
+              <a id="beanPickerLink" class="companion-button bean-book-link" href="https://coffee.ravensberg.org/" target="_blank" rel="noopener" hidden>View in Bean Book</a>
+            </div>
+          </div>
         </details>
         <details id="recipeReference" class="journey-details">
           <summary>More water amounts (100-500 g)</summary>
@@ -2468,7 +2502,8 @@
 
     function cleanBeanBookText(value, limit = BEAN_REVIEW_TEXT_LIMIT) {
       if (typeof value !== 'string') return '';
-      const text = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+      // Whitespace (tabs, newlines) becomes a space; other control characters are removed.
+      const text = value.replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f]/g, '').trim();
       return Array.from(text).slice(0, limit).join('').trim();
     }
 
@@ -2485,6 +2520,200 @@
         params.set('grind_setting', setting);
       }
       return BEAN_REVIEW_ISSUE_URL + '?' + params.toString();
+    }
+
+    // Bean and roaster passed in a recipe link from Bean Book; see
+    // specs/002-bean-book-deep-links/contracts/recipe-link.md.
+    const BEAN_BOOK_CONTEXT_LIMIT = 80;
+    let beanBookContext = null;
+
+    function cleanBeanBookContextText(value) {
+      return cleanBeanBookText(typeof value === 'string' ? value.replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').replace(/\p{Cc}/gu, '') : '', BEAN_BOOK_CONTEXT_LIMIT);
+    }
+
+    function parseBeanBookContext(params) {
+      const bean = cleanBeanBookContextText(params.get('bean'));
+      if (!bean) return null;
+      return { bean, roaster: cleanBeanBookContextText(params.get('roaster')) };
+    }
+
+    function renderBeanBookContext() {
+      byId('beanBookContext').hidden = !beanBookContext;
+      byId('beanBookContextBean').textContent = beanBookContext ? beanBookContext.bean : '';
+      byId('beanBookContextRoaster').textContent = beanBookContext && beanBookContext.roaster ? ' by ' + beanBookContext.roaster : '';
+    }
+
+    // Bean picker backed by Bean Book's published V60 summary; see
+    // specs/003-bean-book-picker/contracts/v60-beans.md. The last valid list is
+    // kept in localStorage so the service worker stays network-only cross-origin.
+    const BEAN_BOOK_SUMMARY_URL = 'https://coffee.ravensberg.org/api/v60-beans.json';
+    const BEAN_BOOK_SUMMARY_KEY = 'v60_bean_book_summary';
+    const BEAN_BOOK_SUMMARY_MAX_LENGTH = 256 * 1024;
+    const BEAN_BOOK_SUMMARY_MAX_BEANS = 500;
+    const BEAN_BOOK_FETCH_TIMEOUT_MS = 8000;
+    const BEAN_BOOK_GRIND_SIZES = ['Extra Fine', 'Fine', 'Medium-Fine', 'Medium', 'Medium-Coarse', 'Coarse', 'Extra Coarse'];
+    let beanBookBeans = [];
+    let beanBookSummaryLoading = false;
+    let beanBookSummaryLoaded = false;
+
+    function validBeanBookRatio(value) {
+      return typeof value === 'number' && Number.isFinite(value) && value >= 14 && value <= 18 &&
+        Math.abs(value * 10 - Math.round(value * 10)) < 0.00001;
+    }
+
+    function validBeanBookUrl(value) {
+      if (typeof value !== 'string') return null;
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' && url.origin === 'https://coffee.ravensberg.org' && !url.username && !url.password ? url.href : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function parseBeanBookBean(raw, slugs) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const { slug, rating } = raw;
+      if (typeof slug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug) || slugs.has(slug)) return null;
+      const name = cleanBeanBookContextText(raw.name);
+      if (!name || typeof rating !== 'number' || !Number.isFinite(rating) || rating < 1 || rating > 5) return null;
+      slugs.add(slug);
+      const bean = { slug, name, roaster: cleanBeanBookContextText(raw.roaster), rating };
+      if (validBeanBookRatio(raw.ratio)) bean.ratio = Math.round(raw.ratio * 10) / 10;
+      ['grinder', 'grindSetting'].forEach(key => {
+        const text = cleanBeanBookContextText(raw[key]);
+        if (text) bean[key] = text;
+      });
+      if (BEAN_BOOK_GRIND_SIZES.includes(raw.grindSize)) bean.grindSize = raw.grindSize;
+      const url = validBeanBookUrl(raw.url);
+      if (url) bean.url = url;
+      return bean;
+    }
+
+    function parseBeanBookSummary(data) {
+      if (!data || typeof data !== 'object' || data.version !== 1 || !Array.isArray(data.beans)) return null;
+      const slugs = new Set();
+      return data.beans.slice(0, BEAN_BOOK_SUMMARY_MAX_BEANS)
+        .map(raw => parseBeanBookBean(raw, slugs))
+        .filter(Boolean)
+        .sort((a, b) => a.roaster.localeCompare(b.roaster) || a.name.localeCompare(b.name));
+    }
+
+    // The saved copy is untrusted too, and is only a cache: failures stay silent.
+    function loadSavedBeanBookSummary() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(BEAN_BOOK_SUMMARY_KEY));
+        if (!saved || !Number.isFinite(saved.fetchedAt)) return null;
+        const beans = parseBeanBookSummary({ version: 1, beans: saved.beans });
+        return beans ? { fetchedAt: saved.fetchedAt, beans } : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveBeanBookSummary(beans) {
+      try {
+        localStorage.setItem(BEAN_BOOK_SUMMARY_KEY, JSON.stringify({ fetchedAt: Date.now(), beans }));
+      } catch (e) {
+        console.warn('Could not save the Bean Book list:', e);
+      }
+    }
+
+    async function fetchBeanBookSummary() {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), BEAN_BOOK_FETCH_TIMEOUT_MS) : null;
+      try {
+        const response = await fetch(BEAN_BOOK_SUMMARY_URL, {
+          credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache',
+          signal: controller ? controller.signal : undefined
+        });
+        if (!response.ok) throw new Error('Bean Book returned ' + response.status);
+        const text = await response.text();
+        if (text.length > BEAN_BOOK_SUMMARY_MAX_LENGTH) throw new Error('Bean Book list is too large');
+        const beans = parseBeanBookSummary(JSON.parse(text));
+        if (!beans) throw new Error('Unsupported Bean Book list');
+        return beans;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    function selectedPickerBean() {
+      const slug = byId('beanPickerSelect').value;
+      return beanBookBeans.find(bean => bean.slug === slug) || null;
+    }
+
+    function renderBeanPickerSelection() {
+      const bean = selectedPickerBean();
+      byId('beanPickerDetails').hidden = !bean;
+      byId('btnApplyBeanRatio').hidden = !bean || !bean.ratio;
+      byId('beanPickerLink').hidden = !bean || !bean.url;
+      if (!bean) return;
+      byId('beanPickerRating').textContent = bean.rating.toFixed(2) + ' / 5';
+      byId('beanPickerRatioRow').hidden = !bean.ratio;
+      byId('beanPickerRatio').textContent = bean.ratio ? '1:' + bean.ratio.toFixed(1) : '';
+      const grind = [bean.grinder, bean.grindSetting].filter(Boolean).join(', ');
+      const grindText = bean.grindSize ? (grind ? `${grind} (${bean.grindSize})` : bean.grindSize) : grind;
+      byId('beanPickerGrindRow').hidden = !grindText;
+      byId('beanPickerGrind').textContent = grindText;
+      if (bean.ratio) byId('btnApplyBeanRatio').textContent = 'Use 1:' + bean.ratio.toFixed(1);
+      if (bean.url) byId('beanPickerLink').href = bean.url;
+    }
+
+    function renderBeanPicker(beans) {
+      beanBookBeans = beans;
+      const select = byId('beanPickerSelect');
+      const current = select.value;
+      select.replaceChildren(new Option('Choose a bean', ''));
+      beans.forEach(bean => select.add(new Option(bean.roaster ? `${bean.roaster}: ${bean.name}` : bean.name, bean.slug)));
+      select.value = beans.some(bean => bean.slug === current) ? current : '';
+      byId('beanPickerBody').hidden = !beans.length;
+      renderBeanPickerSelection();
+    }
+
+    function setBeanPickerStatus(message) {
+      byId('beanPickerStatus').textContent = message;
+    }
+
+    async function loadBeanPicker() {
+      if (beanBookSummaryLoading || beanBookSummaryLoaded) return;
+      beanBookSummaryLoading = true;
+      const saved = loadSavedBeanBookSummary();
+      if (saved) renderBeanPicker(saved.beans);
+      setBeanPickerStatus('Loading beans from Bean Book…');
+      try {
+        const beans = await fetchBeanBookSummary();
+        saveBeanBookSummary(beans);
+        renderBeanPicker(beans);
+        beanBookSummaryLoaded = true;
+        setBeanPickerStatus(beans.length ? '' : 'Bean Book has no V60 beans with a ratio or grind yet.');
+      } catch (error) {
+        console.warn('Could not load Bean Book:', error);
+        setBeanPickerStatus(saved
+          ? `Bean Book could not be reached. Showing beans saved on ${new Date(saved.fetchedAt).toLocaleDateString()}.`
+          : 'Bean Book could not be loaded. The guide works as usual without it.');
+      } finally {
+        beanBookSummaryLoading = false;
+      }
+    }
+
+    function applyPickedBean() {
+      const bean = selectedPickerBean();
+      if (!bean || !bean.ratio) return;
+      if (isBrewTimerRunning() || pendingBrew) {
+        showCompanionMessage('Finish or reset your brew before changing the ratio.');
+        return;
+      }
+      slider.value = bean.ratio;
+      handleSliderInput();
+      if (Number(slider.value) !== bean.ratio) {
+        setBeanPickerStatus(`1:${bean.ratio.toFixed(1)} does not fit your weighed dose. ${byId('ratioFeedback').textContent}`.trim());
+        return;
+      }
+      beanBookContext = { bean: bean.name, roaster: bean.roaster };
+      renderBeanBookContext();
+      updateShareUrl();
+      setBeanPickerStatus(`Using 1:${bean.ratio.toFixed(1)} from Bean Book for ${bean.name}.`);
     }
 
     // --- localStorage JSON helpers ---
@@ -3188,7 +3417,7 @@
     function renderCompanion() {
       const locked = isBrewTimerRunning() || Boolean(pendingBrew);
       ['scaleType', 'k112Mode', 'timerSource', 'startDelay', 'ratioSlider', 'btnResetRatio',
-        'coffeeDose', 'btnUseDose', 'temperatureEstimatorVolume', 'temperatureEstimatorTarget'].forEach(id => {
+        'coffeeDose', 'btnUseDose', 'temperatureEstimatorVolume', 'temperatureEstimatorTarget', 'btnApplyBeanRatio'].forEach(id => {
         byId(id).disabled = locked;
       });
       byId('btnBrewAgain').disabled = Boolean(pendingBrew);
@@ -3272,6 +3501,7 @@
       };
       byId('brewResultForm').reset();
       byId('resultCoffee').value = selectedRecipe.coffee;
+      if (beanBookContext) byId('resultBeans').value = beanBookContext.bean;
       byId('resultTime').value = elapsed === null ? '' : formatTime(elapsed);
       byId('resultTimeLabel').textContent = brewSetup.timer === 'app'
         ? 'Drawdown finished at (m:ss; editable)'
@@ -3715,7 +3945,7 @@
     }
 
     // --- Shareable URL sync ---
-    // URL format: ?ratio=1:16.7&water=300  (ratio also accepts plain "16.7")
+    // URL format: ?ratio=1:16.7&water=300&bean=…&roaster=…  (ratio also accepts plain "16.7")
     function buildShareUrl() {
       const params = new URLSearchParams();
       const ratio = parseFloat(slider.value);
@@ -3723,6 +3953,10 @@
       if (selectedRecipe) {
         params.set('water', String(selectedRecipe.water));
         if (selectedRecipe.basis === 'dose') params.set('coffee', selectedRecipe.coffee);
+      }
+      if (beanBookContext) {
+        params.set('bean', beanBookContext.bean);
+        if (beanBookContext.roaster) params.set('roaster', beanBookContext.roaster);
       }
       const url = new URL(window.location.href);
       url.search = params.toString();
@@ -3760,6 +3994,8 @@
 
     function applyUrlParams() {
       const params = new URLSearchParams(window.location.search);
+      beanBookContext = parseBeanBookContext(params);
+      renderBeanBookContext();
       const ratio = parseRatioParam(params.get('ratio'));
       if (ratio !== null) {
         slider.value = ratio;
@@ -3778,6 +4014,7 @@
       }
       if (params.has('ratio') && ratio === null) showCompanionMessage('The shared ratio is invalid; using 1:16.7.');
       updateShareUrl();
+      return ratio;
     }
 
     // --- Table generation (10g increments) ---
@@ -4502,6 +4739,17 @@
     byId('btnFocusAction').addEventListener('click', handleFocusAction);
     byId('brewResultForm').addEventListener('submit', saveBrewResult);
     byId('brewResultForm').addEventListener('input', updateBeanBookLogLink);
+    byId('btnClearBeanBookContext').addEventListener('click', () => {
+      beanBookContext = null;
+      renderBeanBookContext();
+      updateShareUrl();
+      focusJourneyStage('recipeHeading');
+    });
+    byId('beanPicker').addEventListener('toggle', () => {
+      if (byId('beanPicker').open) loadBeanPicker();
+    });
+    byId('beanPickerSelect').addEventListener('change', renderBeanPickerSelection);
+    byId('btnApplyBeanRatio').addEventListener('click', applyPickedBean);
     byId('brewHistory').addEventListener('click', handleHistoryClick);
     byId('btnDiscardResult').addEventListener('click', () => {
       pendingBrew = null;
@@ -4625,17 +4873,19 @@
     // --- Init ---
     restoreSetup();
     restoreTemperatureEstimatorState();
-    applyUrlParams();
+    const linkedRatio = applyUrlParams();
     renderWakeLockStatus();
     renderTemperatureEstimator();
     renderFavorites();
     renderBrewHistory();
 
-    // Restore last brew from localStorage (only if URL params didn't already select a recipe)
+    // Restore last brew from localStorage (only if URL params didn't already select a recipe).
+    // A ratio from the link wins; the last brew's water amount is kept.
     if (!selectedRecipe) {
       const lastBrew = loadLastBrew();
       if (lastBrew && lastBrew.recipe) {
-        restoreRecipe(lastBrew.recipe, lastBrew.ratio === undefined ? DEFAULT_RATIO : lastBrew.ratio);
+        if (linkedRatio !== null) restoreRecipe({ water: lastBrew.recipe.water, basis: 'water' }, linkedRatio);
+        else restoreRecipe(lastBrew.recipe, lastBrew.ratio === undefined ? DEFAULT_RATIO : lastBrew.ratio);
       }
     }
     byId('recipeChoices').open = !selectedRecipe;

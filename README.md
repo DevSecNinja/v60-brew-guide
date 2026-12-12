@@ -120,6 +120,27 @@ notes filled in. Following the link sends those values to GitHub as part of
 the address; the review is only published when you submit it on GitHub, which
 needs a GitHub account.
 
+Bean Book can also open the guide with a bean's ratio already set, using the
+same format as the Share button:
+
+```text
+https://v60.ravensberg.org/?ratio=1:16&bean=Kenya%20AA&roaster=Friedhats
+```
+
+`ratio` is `1:N` or `N` with N from 14 to 18 and at most one decimal; other
+values are ignored with a notice. `bean` and optional `roaster` appear as plain
+text in step 2 (up to 80 characters each), stay in the address and Share link
+until you choose _Clear_, and prefill _Beans / roast_ after the brew. A linked
+ratio replaces the restored last-brew ratio but keeps its water amount.
+
+In step 2, _Brew a bean from Bean Book_ lists the beans from your published V60
+reviews with their rating, ratio and grind. Choose one and tap _Use 1:N_ to
+brew at that ratio; the bean then shows in step 2 and in the brew log. The
+list is only requested from coffee.ravensberg.org when you open that section.
+The last list that loaded is kept in this browser, so it still works offline;
+if Bean Book can't be reached and nothing is saved, the rest of the guide works
+as usual.
+
 ## Tech
 
 - **Zero runtime dependencies** — a single `index.html` file with inline CSS and JavaScript

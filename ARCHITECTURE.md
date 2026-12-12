@@ -219,6 +219,30 @@ or shared storage:
   it with `URLSearchParams`. Dropdown values must equal the form's option text
   exactly; the contract lives in
   [`specs/001-log-brew-bean-book/contracts/bean-review-prefill.md`](specs/001-log-brew-bean-book/contracts/bean-review-prefill.md).
+- **Recipe links** reuse the Share URL (`ratio`, `water`, `coffee`) and add
+  `bean` and `roaster`. `parseBeanBookContext()` removes `\p{Cc}`/`\p{Cf}`
+  characters, collapses whitespace and caps each value at 80 characters; the
+  step 2 note renders them with `textContent`. `buildShareUrl()` keeps them in
+  the address until _Clear_, and `prepareBrewResult()` prefills _Beans / roast_
+  with the bean. `applyUrlParams()` returns the valid linked ratio so the
+  startup last-brew restore keeps that ratio and only reuses the last water
+  amount. Contract:
+  [`specs/002-bean-book-deep-links/contracts/recipe-link.md`](specs/002-bean-book-deep-links/contracts/recipe-link.md).
+- **Bean picker**: opening _Brew a bean from Bean Book_ (step 2) runs
+  `loadBeanPicker()`, which fetches
+  `https://coffee.ravensberg.org/api/v60-beans.json` without credentials or
+  referrer and with an 8 second timeout. `parseBeanBookSummary()` rejects
+  bodies over 262,144 characters, other `version` values or a missing `beans`
+  array, then validates each bean (slug pattern, cleaned text, rating 1 to 5,
+  ratio 14 to 18 with one decimal, grind size from Bean Book's form options,
+  `https://coffee.ravensberg.org` URLs) and keeps at most 500. The last valid
+  list is stored under `v60_bean_book_summary` in local storage and
+  re-validated when read, so offline or failed loads fall back to it. The
+  service worker is unchanged: this cross-origin request stays network-only and
+  no cache bump is needed. _Use 1:N_ goes through `handleSliderInput()` (so a
+  weighed dose stays fixed and the brew lock applies) and sets the Bean Book
+  note. Contract:
+  [`specs/003-bean-book-picker/contracts/v60-beans.md`](specs/003-bean-book-picker/contracts/v60-beans.md).
 - The footer links to Bean Book.
 
 ## Styling & Theming
