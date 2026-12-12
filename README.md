@@ -116,7 +116,8 @@ cannot prevent the app from starting.
 beans. After a brew, _Log this brew in Bean Book_ in step 6 (or _Log in Bean
 Book_ on a saved brew) opens a new Bean Review on GitHub with the brew method
 (V60 / Pour-over), the ratio you actually brewed, the beans and your grind
-notes filled in. Nothing is sent until you submit the review on GitHub, which
+notes filled in. Following the link sends those values to GitHub as part of
+the address; the review is only published when you submit it on GitHub, which
 needs a GitHub account.
 
 ## Tech
