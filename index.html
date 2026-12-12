@@ -1257,6 +1257,10 @@
       position: relative;
     }
 
+    .footer-companion {
+      display: block;
+    }
+
     footer a {
       color: var(--accent);
       text-decoration: none;
@@ -1862,6 +1866,9 @@
     .companion-button:hover { background: var(--highlight-bg); }
     button:disabled, input:disabled, select:disabled { opacity: 0.6; cursor: not-allowed; }
     .companion-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; }
+    .bean-book-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+    .bean-book-log { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--accent); }
+    .bean-book-log .companion-note { margin-bottom: 0; }
     .companion-card ol { padding-left: 1.4rem; }
     .companion-card li + li { margin-top: 0.4rem; }
     .companion-message { padding: 0.75rem; border-left: 3px solid var(--highlight-border); background: var(--highlight-bg); margin-bottom: 1rem; }
@@ -2246,6 +2253,10 @@
           <button type="submit" class="companion-button">Save brew</button>
           <button type="button" id="btnDiscardResult" class="companion-button">Skip saving</button>
         </div>
+        <div class="bean-book-log">
+          <a id="beanBookLogLink" class="companion-button bean-book-link" href="https://github.com/DevSecNinja/brew-book/issues/new?template=bean-review.yml" target="_blank" rel="noopener">Log this brew in Bean Book<span class="visually-hidden"> (opens GitHub in a new tab)</span></a>
+          <p class="companion-note">Opens a Bean Review on GitHub with the method, ratio, beans and grind filled in. Nothing is sent until you submit it there.</p>
+        </div>
       </form>
     </section>
 
@@ -2330,7 +2341,7 @@
   </main>
 
   <footer>
-    <p class="footer-credits">Recipe by <a href="https://www.youtube.com/watch?v=1oB1oDrDkHM" target="_blank" rel="noopener">James Hoffmann</a> · Built by <a href="https://github.com/DevSecNinja" target="_blank" rel="noopener">DevSecNinja</a></p>
+    <p class="footer-credits">Recipe by <a href="https://www.youtube.com/watch?v=1oB1oDrDkHM" target="_blank" rel="noopener">James Hoffmann</a> · Built by <a href="https://github.com/DevSecNinja" target="_blank" rel="noopener">DevSecNinja</a><span class="footer-companion">Rate your beans in <a href="https://coffee.ravensberg.org/" target="_blank" rel="noopener" id="beanBookFooterLink">Bean Book</a></span></p>
     <span class="commit-sha" id="commitSha"><a href="https://github.com/DevSecNinja/v60-brew-guide/commits" target="_blank" rel="noopener" id="commitShaLink">dev</a></span>
     <div class="github-star" id="githubStarSection">
       <a href="https://github.com/DevSecNinja/v60-brew-guide" target="_blank" rel="noopener" class="github-star-button" id="githubStarButton">
@@ -2446,6 +2457,34 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    // --- Bean Book (coffee.ravensberg.org) integration ---
+    // Field ids and option strings must match DevSecNinja/brew-book
+    // .github/ISSUE_TEMPLATE/bean-review.yml exactly; see
+    // specs/001-log-brew-bean-book/contracts/bean-review-prefill.md.
+    const BEAN_REVIEW_ISSUE_URL = 'https://github.com/DevSecNinja/brew-book/issues/new';
+    const BEAN_REVIEW_TEXT_LIMIT = 120;
+
+    function cleanBeanBookText(value, limit = BEAN_REVIEW_TEXT_LIMIT) {
+      if (typeof value !== 'string') return '';
+      const text = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+      return Array.from(text).slice(0, limit).join('').trim();
+    }
+
+    function buildBeanReviewUrl({ ratio, beans, grind } = {}) {
+      const params = new URLSearchParams();
+      params.set('template', 'bean-review.yml');
+      params.set('brew_method', 'V60 / Pour-over');
+      if (Number.isFinite(ratio) && ratio > 0) params.set('brew_ratio', '1:' + ratio.toFixed(1));
+      const name = cleanBeanBookText(beans);
+      if (name) params.set('name', name);
+      const setting = cleanBeanBookText(grind);
+      if (setting) {
+        params.set('grind_source', 'Ground by me');
+        params.set('grind_setting', setting);
+      }
+      return BEAN_REVIEW_ISSUE_URL + '?' + params.toString();
     }
 
     // --- localStorage JSON helpers ---
@@ -3242,6 +3281,7 @@
       byId('resultScaleNotesField').hidden = brewSetup.scale !== 'k112';
       byId('resultFeedback').textContent = '';
       byId('brewResult').hidden = false;
+      updateBeanBookLogLink();
     }
 
     function parseBrewTime(value) {
@@ -3252,6 +3292,21 @@
     function validMeasurement(value) {
       return Number.isFinite(value) && value > 0 && value <= 2000 &&
         Math.abs(value * 10 - Math.round(value * 10)) < 0.00001;
+    }
+
+    // Measured ratio when the dose and water are real measurements, otherwise the recipe target.
+    function beanReviewRatio(coffee, water, recipeRatio) {
+      if (validMeasurement(coffee) && validMeasurement(water)) return Math.round(water / coffee * 10) / 10;
+      return Number.isFinite(recipeRatio) ? recipeRatio : null;
+    }
+
+    function updateBeanBookLogLink() {
+      if (!pendingBrew) return;
+      byId('beanBookLogLink').href = buildBeanReviewUrl({
+        ratio: beanReviewRatio(Number(byId('resultCoffee').value), Number(byId('resultWater').value), pendingBrew.recipe.ratio),
+        beans: byId('resultBeans').value,
+        grind: byId('resultGrind').value
+      });
     }
 
     function loadBrewHistory() {
@@ -3338,6 +3393,9 @@
           ['Beans', entry.beans], ['Grind', entry.grind], ['Taste / next adjustment', entry.taste],
           ['Scale behavior', entry.scaleNotes]
         ].filter(([, value]) => value).map(([label, value]) => `<p>${label}: ${escapeHtml(value)}</p>`).join('');
+        const beanReviewUrl = buildBeanReviewUrl({
+          ratio: beanReviewRatio(entry.coffee, entry.water, entry.recipe.ratio), beans: entry.beans, grind: entry.grind
+        });
         return `<article class="history-entry">
           <h3>${escapeHtml(new Date(entry.completedAt).toLocaleString())}</h3>
           <p>${setup} | ${entry.setup.timer === 'app' ? 'App-guided' : 'Scale-timed'}</p>
@@ -3348,6 +3406,7 @@
           <div class="companion-actions">
             <button type="button" class="companion-button" data-history-repeat="${escapeHtml(entry.id)}">Repeat recipe and setup</button>
             <button type="button" class="companion-button" data-history-delete="${escapeHtml(entry.id)}">Delete brew</button>
+            <a class="companion-button bean-book-link" href="${escapeHtml(beanReviewUrl)}" target="_blank" rel="noopener">Log in Bean Book<span class="visually-hidden"> (opens GitHub in a new tab)</span></a>
           </div>
         </article>`;
       }).join('');
@@ -4442,6 +4501,7 @@
     ['scaleType', 'k112Mode', 'timerSource', 'startDelay'].forEach(id => byId(id).addEventListener('change', changeSetup));
     byId('btnFocusAction').addEventListener('click', handleFocusAction);
     byId('brewResultForm').addEventListener('submit', saveBrewResult);
+    byId('brewResultForm').addEventListener('input', updateBeanBookLogLink);
     byId('brewHistory').addEventListener('click', handleHistoryClick);
     byId('btnDiscardResult').addEventListener('click', () => {
       pendingBrew = null;
