@@ -36,7 +36,7 @@ jobs:
       security-events: write
     with:
       # renovate: datasource=github-releases depName=jdx/mise
-      mise-version: "2026.11.9"
+      mise-version: "2026.11.14"
       # The Secret scan caller uploads the gitleaks history (DevSecNinja/.github#677).
       upload-gitleaks-history: false
       # The linters run from the repo's own mise config (.mise.toml): pin the
