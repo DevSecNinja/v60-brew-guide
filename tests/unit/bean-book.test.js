@@ -77,10 +77,10 @@ describe('Bean Book integration', () => {
     });
 
     test('encodes reserved characters and strips control characters', () => {
-      const href = win.buildBeanReviewUrl({ ratio: 15, beans: 'Café & Co #1 <b>=</b>', grind: 'a\u0000b\u007fc' });
+      const href = win.buildBeanReviewUrl({ ratio: 15, beans: 'Café & Co #1 <b>=</b>', grind: 'a\u0000b\u007fc\td\ne' });
       expect(href).not.toMatch(/[<>\s]/);
       expect(new URL(href).hash).toBe('');
-      expect(params(href)).toMatchObject({ name: 'Café & Co #1 <b>=</b>', grind_setting: 'a b c' });
+      expect(params(href)).toMatchObject({ name: 'Café & Co #1 <b>=</b>', grind_setting: 'abc d e' });
     });
 
     test('caps text at the guide input limit without splitting characters', () => {
@@ -186,8 +186,8 @@ describe('Bean Book integration', () => {
       expect(search()).toEqual({});
       open('?bean=%C2%9B%C2%85&roaster=Friedhats');
       expect(note().hidden).toBe(true);
-      open('?bean=Kenya%C2%9BAA');
-      expect(get('beanBookContextBean').textContent).toBe('Kenya AA');
+      open('?bean=Kenya%C2%9BAA%00%09Kenya');
+      expect(get('beanBookContextBean').textContent).toBe('KenyaAA Kenya');
     });
 
     test('Clear removes the note and the parameters', () => {
