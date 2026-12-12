@@ -120,6 +120,19 @@ notes filled in. Following the link sends those values to GitHub as part of
 the address; the review is only published when you submit it on GitHub, which
 needs a GitHub account.
 
+Bean Book can also open the guide with a bean's ratio already set, using the
+same format as the Share button:
+
+```text
+https://v60.ravensberg.org/?ratio=1:16&bean=Kenya%20AA&roaster=Friedhats
+```
+
+`ratio` is `1:N` or `N` with N from 14 to 18 and at most one decimal; other
+values are ignored with a notice. `bean` and optional `roaster` appear as plain
+text in step 2 (up to 80 characters each), stay in the address and Share link
+until you choose _Clear_, and prefill _Beans / roast_ after the brew. A linked
+ratio replaces the restored last-brew ratio but keeps its water amount.
+
 ## Tech
 
 - **Zero runtime dependencies** — a single `index.html` file with inline CSS and JavaScript

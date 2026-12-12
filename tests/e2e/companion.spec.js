@@ -81,6 +81,21 @@ test.describe('Scale companion on mobile', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a Bean Book recipe link sets the ratio and shows the bean on a phone', async ({ page }, testInfo) => {
+    await page.goto('/?ratio=1%3A16&bean=Ethiopia+Guji+Shakiso+Natural+Anaerobic&roaster=Manhattan+Coffee+Roasters');
+    await expect(page.locator('#ratioDisplay')).toHaveText('1:16.0');
+    const note = page.locator('#beanBookContext');
+    await expect(note).toContainText('Recipe from Bean Book: Ethiopia Guji Shakiso Natural Anaerobic by Manhattan Coffee Roasters');
+    const clear = page.getByRole('button', { name: 'Clear the Bean Book bean' });
+    const box = await clear.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    await note.screenshot({ path: testInfo.outputPath('bean-book-context.png') });
+    await clear.click();
+    await expect(note).toBeHidden();
+    await expect(page).toHaveURL(/\?ratio=1%3A16\.0$/);
+  });
+
   test('a finished brew offers a prefilled Bean Book review that fits the phone screen', async ({ page }, testInfo) => {
     await page.locator('[data-quick-water="250"]').click();
     await page.locator('#btnRecipeNext').click();
