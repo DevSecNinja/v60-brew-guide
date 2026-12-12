@@ -24,17 +24,19 @@ describe('Bean Book integration', () => {
     get('btnFocusAction').click();
   };
 
-  beforeEach(() => {
+  function create({ url = 'http://localhost', storage = {} } = {}) {
+    if (dom) dom.window.close();
     now = 1000000;
     errors = [];
     const virtualConsole = new VirtualConsole();
     virtualConsole.on('jsdomError', error => errors.push(error.message));
     dom = new JSDOM(html, {
-      url: 'http://localhost', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole,
+      url, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole,
       beforeParse(window) {
         window.Date.now = () => now;
         window.scrollTo = () => {};
         window.confirm = () => true;
+        Object.entries(storage).forEach(([key, value]) => window.localStorage.setItem(key, value));
       }
     });
     win = dom.window;
@@ -42,11 +44,14 @@ describe('Bean Book integration', () => {
     win.playCompletionSound = jest.fn();
     win.playHapticFeedback = jest.fn();
     win.requestWakeLock = jest.fn(() => Promise.resolve(false));
-  });
+  }
+
+  beforeEach(() => create());
 
   afterEach(() => {
     expect(errors).toEqual([]);
     dom.window.close();
+    dom = null;
   });
 
   describe('buildBeanReviewUrl', () => {
@@ -135,5 +140,74 @@ describe('Bean Book integration', () => {
     expect(link.href).toBe('https://coffee.ravensberg.org/');
     expect(link.target).toBe('_blank');
     expect(link.rel).toBe('noopener');
+  });
+
+  describe('recipe links from Bean Book', () => {
+    const open = (search, storage) => create({ url: 'http://localhost/' + search, storage });
+    const note = () => get('beanBookContext');
+    const search = () => Object.fromEntries(new win.URLSearchParams(win.location.search));
+
+    test('applies the ratio and shows the bean as text', () => {
+      open('?ratio=1%3A16&bean=Kenya+AA&roaster=Friedhats');
+      expect(get('ratioSlider').value).toBe('16');
+      expect(note().hidden).toBe(false);
+      expect(note().textContent.replace(/\s+/g, ' ')).toContain('Recipe from Bean Book: Kenya AA by Friedhats');
+      expect(search()).toEqual({ ratio: '1:16.0', bean: 'Kenya AA', roaster: 'Friedhats' });
+    });
+
+    test('accepts a plain ratio and a bean without roaster', () => {
+      open('?ratio=15.5&bean=Gesha');
+      expect(get('ratioSlider').value).toBe('15.5');
+      expect(get('beanBookContextBean').textContent).toBe('Gesha');
+      expect(get('beanBookContextRoaster').textContent).toBe('');
+    });
+
+    test.each(['1:13.9', '1:18.1', '16.25', '1:16,5', 'abc', '1:99'])('ignores ratio %s with a notice', ratio => {
+      open('?ratio=' + encodeURIComponent(ratio) + '&bean=Kenya');
+      expect(get('ratioSlider').value).toBe('16.7');
+      expect(get('companionMessage').textContent).toBe('The shared ratio is invalid; using 1:16.7.');
+      expect(note().hidden).toBe(false);
+    });
+
+    test('renders markup, bidi overrides and zero-width characters as clean text', () => {
+      open('?bean=' + encodeURIComponent('<img src=x onerror=alert(1)>\u202Eevil\u200B') + '&roaster=' + encodeURIComponent('<b>R</b>'));
+      expect(note().querySelector('img, b')).toBeNull();
+      expect(get('beanBookContextBean').textContent).toBe('<img src=x onerror=alert(1)>evil');
+      expect(get('beanBookContextRoaster').textContent).toBe(' by <b>R</b>');
+    });
+
+    test('caps bean and roaster at 80 characters and ignores empty or roaster-only context', () => {
+      open('?bean=' + 'b'.repeat(90) + '&roaster=' + 'r'.repeat(90));
+      expect(get('beanBookContextBean').textContent).toHaveLength(80);
+      expect(get('beanBookContextRoaster').textContent).toBe(' by ' + 'r'.repeat(80));
+      open('?bean=%20%0A%E2%80%8B&roaster=Friedhats');
+      expect(note().hidden).toBe(true);
+      expect(search()).toEqual({});
+    });
+
+    test('Clear removes the note and the parameters', () => {
+      open('?ratio=1%3A16&bean=Kenya&roaster=Friedhats&utm=x');
+      expect(search()).toEqual({ ratio: '1:16.0', bean: 'Kenya', roaster: 'Friedhats' });
+      get('btnClearBeanBookContext').click();
+      expect(note().hidden).toBe(true);
+      expect(search()).toEqual({ ratio: '1:16.0' });
+    });
+
+    test('a linked ratio wins over the restored last brew and keeps its water', () => {
+      const lastBrew = JSON.stringify({ recipe: { water: 300, ratio: 16.7, basis: 'water' }, ratio: 16.7, completedAt: 1 });
+      open('?ratio=1%3A15.5', { v60_last_brew: lastBrew });
+      expect(get('ratioSlider').value).toBe('15.5');
+      expect(search()).toEqual({ ratio: '1:15.5', water: '300' });
+      open('', { v60_last_brew: lastBrew });
+      expect(get('ratioSlider').value).toBe('16.7');
+      expect(search()).toEqual({ water: '300' });
+    });
+
+    test('the bean carries into step 6 and the log link', () => {
+      open('?ratio=1%3A16&bean=Kenya+AA&roaster=Friedhats');
+      finishBrew();
+      expect(get('resultBeans').value).toBe('Kenya AA');
+      expect(params(get('beanBookLogLink').href)).toMatchObject({ name: 'Kenya AA', brew_ratio: '1:16.0' });
+    });
   });
 });

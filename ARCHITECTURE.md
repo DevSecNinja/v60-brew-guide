@@ -219,6 +219,15 @@ or shared storage:
   it with `URLSearchParams`. Dropdown values must equal the form's option text
   exactly; the contract lives in
   [`specs/001-log-brew-bean-book/contracts/bean-review-prefill.md`](specs/001-log-brew-bean-book/contracts/bean-review-prefill.md).
+- **Recipe links** reuse the Share URL (`ratio`, `water`, `coffee`) and add
+  `bean` and `roaster`. `parseBeanBookContext()` removes `\p{Cc}`/`\p{Cf}`
+  characters, collapses whitespace and caps each value at 80 characters; the
+  step 2 note renders them with `textContent`. `buildShareUrl()` keeps them in
+  the address until _Clear_, and `prepareBrewResult()` prefills _Beans / roast_
+  with the bean. `applyUrlParams()` returns the valid linked ratio so the
+  startup last-brew restore keeps that ratio and only reuses the last water
+  amount. Contract:
+  [`specs/002-bean-book-deep-links/contracts/recipe-link.md`](specs/002-bean-book-deep-links/contracts/recipe-link.md).
 - The footer links to Bean Book.
 
 ## Styling & Theming

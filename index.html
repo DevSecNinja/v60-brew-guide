@@ -1869,6 +1869,10 @@
     .bean-book-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
     .bean-book-log { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--accent); }
     .bean-book-log .companion-note { margin-bottom: 0; }
+    .bean-book-context { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.75rem; margin: 0.75rem 0; border-left: 3px solid var(--accent); background: var(--cream); border-radius: var(--radius-sm); }
+    .bean-book-context p { margin: 0; overflow-wrap: anywhere; }
+    .bean-book-context a { color: var(--medium-brown); font-weight: 600; }
+    .bean-book-context .btn-reset-brew { flex-shrink: 0; min-height: 44px; }
     .companion-card ol { padding-left: 1.4rem; }
     .companion-card li + li { margin-top: 0.4rem; }
     .companion-message { padding: 0.75rem; border-left: 3px solid var(--highlight-border); background: var(--highlight-bg); margin-bottom: 1rem; }
@@ -1966,6 +1970,10 @@
     <p id="companionMessage" class="companion-message" role="status" hidden></p>
     <section id="recipeStage" class="companion-card" aria-labelledby="recipeHeading">
       <h2 id="recipeHeading" class="journey-heading" tabindex="-1">2 — Choose your recipe</h2>
+      <div id="beanBookContext" class="bean-book-context" hidden>
+        <p>Recipe from <a href="https://coffee.ravensberg.org/" target="_blank" rel="noopener">Bean Book</a>: <strong id="beanBookContextBean"></strong><span id="beanBookContextRoaster"></span></p>
+        <button type="button" id="btnClearBeanBookContext" class="btn-reset-brew" aria-label="Clear the Bean Book bean">Clear</button>
+      </div>
       <p class="journey-lock" data-journey-lock hidden></p>
       <details id="recipeChoices" class="recipe-choices" open>
         <summary>How much water will you use?</summary>
@@ -2485,6 +2493,27 @@
         params.set('grind_setting', setting);
       }
       return BEAN_REVIEW_ISSUE_URL + '?' + params.toString();
+    }
+
+    // Bean and roaster passed in a recipe link from Bean Book; see
+    // specs/002-bean-book-deep-links/contracts/recipe-link.md.
+    const BEAN_BOOK_CONTEXT_LIMIT = 80;
+    let beanBookContext = null;
+
+    function cleanBeanBookContextText(value) {
+      return cleanBeanBookText(typeof value === 'string' ? value.replace(/\p{Cf}/gu, '') : '', BEAN_BOOK_CONTEXT_LIMIT);
+    }
+
+    function parseBeanBookContext(params) {
+      const bean = cleanBeanBookContextText(params.get('bean'));
+      if (!bean) return null;
+      return { bean, roaster: cleanBeanBookContextText(params.get('roaster')) };
+    }
+
+    function renderBeanBookContext() {
+      byId('beanBookContext').hidden = !beanBookContext;
+      byId('beanBookContextBean').textContent = beanBookContext ? beanBookContext.bean : '';
+      byId('beanBookContextRoaster').textContent = beanBookContext && beanBookContext.roaster ? ' by ' + beanBookContext.roaster : '';
     }
 
     // --- localStorage JSON helpers ---
@@ -3272,6 +3301,7 @@
       };
       byId('brewResultForm').reset();
       byId('resultCoffee').value = selectedRecipe.coffee;
+      if (beanBookContext) byId('resultBeans').value = beanBookContext.bean;
       byId('resultTime').value = elapsed === null ? '' : formatTime(elapsed);
       byId('resultTimeLabel').textContent = brewSetup.timer === 'app'
         ? 'Drawdown finished at (m:ss; editable)'
@@ -3715,7 +3745,7 @@
     }
 
     // --- Shareable URL sync ---
-    // URL format: ?ratio=1:16.7&water=300  (ratio also accepts plain "16.7")
+    // URL format: ?ratio=1:16.7&water=300&bean=…&roaster=…  (ratio also accepts plain "16.7")
     function buildShareUrl() {
       const params = new URLSearchParams();
       const ratio = parseFloat(slider.value);
@@ -3723,6 +3753,10 @@
       if (selectedRecipe) {
         params.set('water', String(selectedRecipe.water));
         if (selectedRecipe.basis === 'dose') params.set('coffee', selectedRecipe.coffee);
+      }
+      if (beanBookContext) {
+        params.set('bean', beanBookContext.bean);
+        if (beanBookContext.roaster) params.set('roaster', beanBookContext.roaster);
       }
       const url = new URL(window.location.href);
       url.search = params.toString();
@@ -3760,6 +3794,8 @@
 
     function applyUrlParams() {
       const params = new URLSearchParams(window.location.search);
+      beanBookContext = parseBeanBookContext(params);
+      renderBeanBookContext();
       const ratio = parseRatioParam(params.get('ratio'));
       if (ratio !== null) {
         slider.value = ratio;
@@ -3778,6 +3814,7 @@
       }
       if (params.has('ratio') && ratio === null) showCompanionMessage('The shared ratio is invalid; using 1:16.7.');
       updateShareUrl();
+      return ratio;
     }
 
     // --- Table generation (10g increments) ---
@@ -4502,6 +4539,12 @@
     byId('btnFocusAction').addEventListener('click', handleFocusAction);
     byId('brewResultForm').addEventListener('submit', saveBrewResult);
     byId('brewResultForm').addEventListener('input', updateBeanBookLogLink);
+    byId('btnClearBeanBookContext').addEventListener('click', () => {
+      beanBookContext = null;
+      renderBeanBookContext();
+      updateShareUrl();
+      focusJourneyStage('recipeHeading');
+    });
     byId('brewHistory').addEventListener('click', handleHistoryClick);
     byId('btnDiscardResult').addEventListener('click', () => {
       pendingBrew = null;
@@ -4625,17 +4668,19 @@
     // --- Init ---
     restoreSetup();
     restoreTemperatureEstimatorState();
-    applyUrlParams();
+    const linkedRatio = applyUrlParams();
     renderWakeLockStatus();
     renderTemperatureEstimator();
     renderFavorites();
     renderBrewHistory();
 
-    // Restore last brew from localStorage (only if URL params didn't already select a recipe)
+    // Restore last brew from localStorage (only if URL params didn't already select a recipe).
+    // A ratio from the link wins; the last brew's water amount is kept.
     if (!selectedRecipe) {
       const lastBrew = loadLastBrew();
       if (lastBrew && lastBrew.recipe) {
-        restoreRecipe(lastBrew.recipe, lastBrew.ratio === undefined ? DEFAULT_RATIO : lastBrew.ratio);
+        if (linkedRatio !== null) restoreRecipe({ water: lastBrew.recipe.water, basis: 'water' }, linkedRatio);
+        else restoreRecipe(lastBrew.recipe, lastBrew.ratio === undefined ? DEFAULT_RATIO : lastBrew.ratio);
       }
     }
     byId('recipeChoices').open = !selectedRecipe;
