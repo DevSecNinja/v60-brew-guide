@@ -81,6 +81,33 @@ test.describe('Scale companion on mobile', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the Bean Book picker loads a bean and applies its ratio on a phone', async ({ page }, testInfo) => {
+    await page.route('https://coffee.ravensberg.org/api/v60-beans.json', route => route.fulfill({
+      status: 200,
+      headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version: 1, generatedAt: '2026-12-12T12:00:00Z', beans: [{
+        slug: 'friedhats-kenya-aa', name: 'Kenya AA', roaster: 'Friedhats', rating: 4.25, ratio: 16,
+        grinder: 'Kingrinder K6', grindSetting: '80 clicks', grindSize: 'Medium',
+        url: 'https://coffee.ravensberg.org/beans/friedhats-kenya-aa/'
+      }] })
+    }));
+    await page.locator('[data-quick-water="250"]').click();
+    await page.locator('#beanPicker > summary').click();
+    await page.getByLabel('Bean', { exact: true }).selectOption('friedhats-kenya-aa');
+    await expect(page.locator('#beanPickerGrind')).toHaveText('Kingrinder K6, 80 clicks (Medium)');
+    const apply = page.getByRole('button', { name: 'Use 1:16.0' });
+    for (const control of [page.locator('#beanPickerSelect'), apply, page.locator('#beanPickerLink')]) {
+      const box = await control.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    }
+    await page.locator('#beanPicker').screenshot({ path: testInfo.outputPath('bean-book-picker.png') });
+    await apply.click();
+    await expect(page.locator('#selectedRatio')).toContainText('1:16');
+    await expect(page.locator('#beanBookContext')).toContainText('Kenya AA by Friedhats');
+    await expect(page).toHaveURL(/bean=Kenya\+AA/);
+  });
+
   test('a Bean Book recipe link sets the ratio and shows the bean on a phone', async ({ page }, testInfo) => {
     await page.goto('/?ratio=1%3A16&bean=Ethiopia+Guji+Shakiso+Natural+Anaerobic&roaster=Manhattan+Coffee+Roasters');
     await expect(page.locator('#ratioDisplay')).toHaveText('1:16.0');
