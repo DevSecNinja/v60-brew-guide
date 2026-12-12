@@ -260,9 +260,12 @@ describe('Bean Book integration', () => {
           { ...guji, slug: 'low', rating: 0.5 }, { ...guji, slug: 'text-rating', rating: '4' },
           { slug: 'odd', name: '<b>Odd</b>\u202E', roaster: null, rating: 5, ratio: 13.9, grinder: 7,
             grindSetting: '', grindSize: 'Unknown', url: 'https://coffee.ravensberg.org.evil.example/x' },
-          { slug: 'precise', name: 'Precise', rating: 2, ratio: 16.25, url: 'javascript:alert(1)' }
+          { slug: 'precise', name: 'Precise', rating: 2, ratio: 16.25, url: 'javascript:alert(1)' },
+          { slug: 'port', name: 'Port', rating: 3, url: 'https://coffee.ravensberg.org:8443/beans/port/' },
+          { slug: 'http', name: 'Http', rating: 3, url: 'http://coffee.ravensberg.org/beans/http/' }
         ]));
-        expect(beans.map(bean => bean.slug)).toEqual(['odd', 'precise', 'friedhats-kenya-aa']);
+        expect(beans.map(bean => bean.slug)).toEqual(['odd', 'http', 'port', 'precise', 'friedhats-kenya-aa']);
+        expect(beans.filter(bean => bean.url).map(bean => bean.slug)).toEqual(['friedhats-kenya-aa']);
         expect(beans.find(bean => bean.slug === 'odd')).toEqual({ slug: 'odd', name: '<b>Odd</b>', roaster: '', rating: 5 });
         expect(beans.find(bean => bean.slug === 'precise')).toEqual({ slug: 'precise', name: 'Precise', roaster: '', rating: 2 });
       });

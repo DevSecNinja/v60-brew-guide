@@ -2565,7 +2565,7 @@
       if (typeof value !== 'string') return null;
       try {
         const url = new URL(value);
-        return url.protocol === 'https:' && url.hostname === 'coffee.ravensberg.org' && !url.username && !url.password ? url.href : null;
+        return url.origin === 'https://coffee.ravensberg.org' && !url.username && !url.password ? url.href : null;
       } catch (e) {
         return null;
       }

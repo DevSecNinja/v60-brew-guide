@@ -42,7 +42,7 @@ Validation in the guide (everything else is ignored):
 | `ratio`                   | number from 14 to 18, at most one decimal                                         | drop field      |
 | `grinder`, `grindSetting` | text, cleaned, up to 80 characters                                                | drop field      |
 | `grindSize`               | one of Extra Fine, Fine, Medium-Fine, Medium, Medium-Coarse, Coarse, Extra Coarse | drop field      |
-| `url`                     | `https:` URL on `coffee.ravensberg.org`                                           | drop field      |
+| `url`                     | URL with origin exactly `https://coffee.ravensberg.org`                           | drop field      |
 
 Cleaning removes control and invisible format characters, collapses whitespace,
 trims and caps the length. `null` is treated as missing. A response with no
