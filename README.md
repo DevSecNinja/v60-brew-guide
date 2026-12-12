@@ -137,7 +137,7 @@ Run the same checks as CI before opening a pull request:
 
 ```bash
 npm ci
-npx playwright install webkit
+npx playwright install webkit --with-deps
 npm run test:unit && npm run test:html && npm run test:a11y && npm run test:e2e
 ```
 
