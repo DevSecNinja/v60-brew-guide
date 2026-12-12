@@ -2527,7 +2527,7 @@
     let beanBookContext = null;
 
     function cleanBeanBookContextText(value) {
-      return cleanBeanBookText(typeof value === 'string' ? value.replace(/\p{Cf}/gu, '') : '', BEAN_BOOK_CONTEXT_LIMIT);
+      return cleanBeanBookText(typeof value === 'string' ? value.replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ') : '', BEAN_BOOK_CONTEXT_LIMIT);
     }
 
     function parseBeanBookContext(params) {
