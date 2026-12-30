@@ -7,14 +7,14 @@ on:
       - main
     paths-ignore:
       - "**.md"
+  # No paths filter: `pages / Run tests` is a required status check, so it
+  # must report on every PR, including docs-only ones.
   pull_request:
     types:
       - opened
       - synchronize
       - reopened
       - closed
-    paths-ignore:
-      - "**.md"
   workflow_dispatch:
 
 permissions:
